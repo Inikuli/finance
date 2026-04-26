@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Финансы">
+<title>Семейный финансовый трекер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0d0f11;
+  --bg2: #13161a;
+  --bg3: #1a1e24;
+  --bg4: #22272f;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f2f5;
+  --text2: #8b9099;
+  --text3: #555c66;
+  --accent: #4f9cf9;
+  --accent2: rgba(79,156,249,0.12);
+  --green: #3ecf8e;
+  --green2: rgba(62,207,142,0.12);
+  --red: #f87171;
+  --red2: rgba(248,113,113,0.12);
+  --gold: #f0a045;
+  --purple: #a78bfa;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font: 'Manrope', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); overscroll-behavior: none; }
+input, select, button { font-family: var(--font); color: var(--text); }
+input[type=number] { -moz-appearance: textfield; }
+input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+.app { display: flex; flex-direction: column; height: 100vh; max-width: 430px; margin: 0 auto; position: relative; }
+
+/* SETUP SCREEN */
+.setup-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem; text-align: center; }
+.setup-logo { font-size: 48px; margin-bottom: 1.5rem; }
+.setup-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.setup-sub { font-size: 14px; color: var(--text2); margin-bottom: 2rem; line-height: 1.6; }
+.setup-input-wrap { width: 100%; max-width: 320px; margin-bottom: 12px; }
+.setup-input { width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 14px 16px; font-size: 14px; font-family: var(--mono); letter-spacing: 0.05em; color: var(--text); outline: none; transition: border-color 0.2s; }
+.setup-input:focus { border-color: var(--accent); }
+.setup-hint { font-size: 11px; color: var(--text3); margin-bottom: 1.5rem; line-height: 1.5; }
+.setup-hint a { color: var(--accent); text-decoration: none; }
+.btn-setup { width: 100%; max-width: 320px; padding: 14px; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+.btn-setup:hover { opacity: 0.9; }
+
+/* HEADER */
+.header { padding: calc(var(--safe-top) + 16px) 20px 12px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.header-title { font-size: 13px; font-weight: 600; color: var(--text2); letter-spacing: 0.08em; text-transform: uppercase; }
+.header-actions { display: flex; gap: 8px; }
+.icon-btn { width: 34px; height: 34px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text2); font-size: 15px; transition: all 0.15s; border: none; }
+.icon-btn:hover { background: var(--bg4); color: var(--text); }
+
+/* MONTH NAV */
+.month-nav { display: flex; align-items: center; justify-content: space-between; padding: 0 20px 16px; flex-shrink: 0; }
+.month-display { text-align: center; }
+.month-name { font-size: 22px; font-weight: 700; color: var(--text); }
+.month-year { font-size: 12px; color: var(--text3); font-family: var(--mono); margin-top: 1px; }
+.nav-btn { width: 36px; height: 36px; background: var(--bg3); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text2); font-size: 18px; transition: all 0.15s; }
+.nav-btn:hover { background: var(--bg4); color: var(--text); }
+
+/* CONTENT */
+.content { flex: 1; overflow-y: auto; padding: 0 16px; padding-bottom: calc(var(--safe-bottom) + 80px); }
+.content::-webkit-scrollbar { display: none; }
+
+/* BOTTOM NAV */
+.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(13,15,17,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--border); padding: 8px 0 calc(var(--safe-bottom) + 8px); display: flex; flex-shrink: 0; z-index: 100; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 6px 0; color: var(--text3); transition: color 0.15s; border: none; background: none; }
+.nav-item.active { color: var(--accent); }
+.nav-icon { font-size: 20px; line-height: 1; }
+.nav-label { font-size: 10px; font-weight: 600; letter-spacing: 0.04em; }
+
+/* CARDS */
+.hero-card { background: linear-gradient(135deg, #1a2535 0%, #0f1922 100%); border: 1px solid rgba(79,156,249,0.2); border-radius: 18px; padding: 20px; margin-bottom: 12px; position: relative; overflow: hidden; }
+.hero-card::before { content: ''; position: absolute; top: -40px; right: -40px; width: 120px; height: 120px; background: radial-gradient(circle, rgba(79,156,249,0.15) 0%, transparent 70%); border-radius: 50%; }
+.hero-label { font-size: 11px; color: var(--text2); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+.hero-amount { font-size: 36px; font-weight: 700; font-family: var(--mono); letter-spacing: -0.02em; color: var(--text); margin-bottom: 8px; }
+.hero-delta { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+.hero-delta.pos { background: var(--green2); color: var(--green); }
+.hero-delta.neg { background: var(--red2); color: var(--red); }
+.hero-delta.neu { background: var(--bg4); color: var(--text3); }
+
+.seg-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+.seg-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.seg-icon { font-size: 16px; margin-bottom: 6px; }
+.seg-label { font-size: 10px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.seg-val { font-size: 13px; font-weight: 700; font-family: var(--mono); color: var(--text); margin-bottom: 3px; }
+.seg-delta { font-size: 10px; font-weight: 600; }
+.seg-delta.pos { color: var(--green); }
+.seg-delta.neg { color: var(--red); }
+.seg-delta.neu { color: var(--text3); }
+
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.card-title { font-size: 12px; color: var(--text2); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.toggle-group { display: flex; background: var(--bg3); border-radius: 8px; padding: 2px; gap: 2px; }
+.toggle-opt { font-size: 11px; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: var(--text3); font-weight: 600; border: none; background: none; transition: all 0.15s; }
+.toggle-opt.active { background: var(--bg4); color: var(--text); }
+
+/* DIRECTION LIST */
+.dir-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg3); border-radius: var(--radius-sm); margin-bottom: 6px; }
+.dir-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dir-info { flex: 1; min-width: 0; }
+.dir-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dir-total { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 1px; }
+.dir-right { text-align: right; }
+.dir-delta { font-size: 13px; font-weight: 700; font-family: var(--mono); }
+.dir-pct { font-size: 10px; color: var(--text3); margin-top: 1px; }
+.dir-delta.pos { color: var(--green); }
+.dir-delta.neg { color: var(--red); }
+.dir-delta.neu { color: var(--text3); }
+
+/* INPUT TAB */
+.owner-pills { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
+.owner-pills::-webkit-scrollbar { display: none; }
+.pill { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--bg2); color: var(--text2); transition: all 0.15s; white-space: nowrap; }
+.pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.prog-bar-wrap { margin-bottom: 16px; }
+.prog-text { font-size: 11px; color: var(--text3); margin-bottom: 6px; display: flex; justify-content: space-between; }
+.prog-track { height: 3px; background: var(--bg3); border-radius: 2px; }
+.prog-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s ease; }
+
+.bank-group { margin-bottom: 16px; }
+.bank-label { font-size: 10px; color: var(--text3); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; padding: 0 4px; display: flex; align-items: center; justify-content: space-between; }
+.add-to-bank { font-size: 11px; color: var(--accent); background: none; border: none; cursor: pointer; font-weight: 600; }
+
+.acc-item { display: flex; align-items: center; gap: 10px; padding: 11px 13px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 4px; cursor: pointer; transition: all 0.15s; }
+.acc-item:hover { border-color: var(--border2); }
+.acc-item.filled { border-left: 2px solid var(--green); }
+.acc-left { flex: 1; min-width: 0; }
+.acc-name { font-size: 13px; color: var(--text); font-weight: 500; }
+.acc-meta { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.acc-right { text-align: right; }
+.acc-val { font-size: 13px; font-weight: 600; font-family: var(--mono); color: var(--text); }
+.acc-val.empty { color: var(--text3); font-weight: 400; }
+.acc-prev-delta { font-size: 10px; font-family: var(--mono); margin-top: 2px; }
+
+.entry-panel { background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 14px; margin-bottom: 6px; }
+.entry-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+.upload-zone { border: 1px dashed var(--border2); border-radius: var(--radius-sm); padding: 16px; text-align: center; cursor: pointer; position: relative; margin-bottom: 10px; transition: border-color 0.2s; }
+.upload-zone:hover { border-color: var(--accent); }
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-zone-icon { font-size: 22px; margin-bottom: 4px; }
+.upload-zone-text { font-size: 12px; color: var(--text2); }
+.upload-zone-hint { font-size: 10px; color: var(--text3); margin-top: 3px; }
+.img-thumb { width: 100%; max-height: 130px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 10px; border: 1px solid var(--border); }
+.ai-box { background: rgba(79,156,249,0.08); border: 1px solid rgba(79,156,249,0.2); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 10px; }
+.ai-box-label { font-size: 10px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+.ai-box-val { font-size: 15px; font-weight: 600; font-family: var(--mono); }
+.ai-loading { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); padding: 4px 0; }
+.dots span { display: inline-block; animation: blink 1.4s infinite; font-size: 16px; line-height: 1; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100%{opacity:0.15;} 40%{opacity:1;} }
+.num-input { width: 100%; background: var(--bg4); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 18px; font-family: var(--mono); color: var(--text); outline: none; margin-bottom: 10px; transition: border-color 0.2s; }
+.num-input:focus { border-color: var(--accent); }
+.entry-btns { display: flex; gap: 8px; }
+.btn-cancel { flex: 1; padding: 10px; background: var(--bg4); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; color: var(--text2); cursor: pointer; }
+.btn-save { flex: 2; padding: 10px; background: var(--accent); border: none; border-radius: var(--radius-sm); font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; }
+
+/* HISTORY TAB */
+.hist-filter { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; font-size: 13px; color: var(--text); outline: none; margin-bottom: 12px; appearance: none; cursor: pointer; }
+.hist-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.hist-table th { text-align: left; padding: 8px 10px; color: var(--text3); border-bottom: 1px solid var(--border); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+.hist-table th.r { text-align: right; }
+.hist-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 12px; }
+.hist-table tr:last-child td { border-bottom: none; }
+.hist-table td.r { text-align: right; }
+.hist-table td.pos { color: var(--green); text-align: right; }
+.hist-table td.neg { color: var(--red); text-align: right; }
+.hist-table td.neu { color: var(--text3); text-align: right; }
+.year-row td { background: var(--bg3); color: var(--text3); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 5px 10px; font-family: var(--font); }
+
+/* SETTINGS TAB */
+.settings-section { margin-bottom: 20px; }
+.settings-section-title { font-size: 10px; color: var(--text3); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; padding: 0 4px; }
+.settings-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 4px; }
+.settings-item-info { flex: 1; }
+.settings-item-label { font-size: 13px; color: var(--text); font-weight: 500; }
+.settings-item-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.settings-input { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; font-family: var(--mono); color: var(--text); width: 110px; text-align: right; outline: none; }
+.settings-input:focus { border-color: var(--accent); }
+.rate-refresh { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; font-size: 12px; color: var(--text2); cursor: pointer; font-weight: 600; }
+.export-row { display: flex; align-items: center; gap: 10px; padding: 13px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 4px; cursor: pointer; transition: border-color 0.15s; }
+.export-row:hover { border-color: var(--border2); }
+.export-icon { font-size: 20px; }
+.export-info { flex: 1; }
+.export-label { font-size: 13px; font-weight: 500; color: var(--text); }
+.export-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.key-display { font-family: var(--mono); font-size: 11px; color: var(--text3); background: var(--bg3); padding: 4px 8px; border-radius: 4px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-danger { padding: 7px 12px; background: var(--red2); border: 1px solid rgba(248,113,113,0.3); border-radius: 6px; font-size: 12px; color: var(--red); cursor: pointer; font-weight: 600; }
+
+/* ADD ACCOUNT MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 200; display: flex; align-items: flex-end; }
+.modal-overlay.hidden { display: none; }
+.modal-sheet { background: var(--bg2); border-radius: 20px 20px 0 0; padding: 20px 20px calc(var(--safe-bottom) + 20px); width: 100%; max-width: 430px; margin: 0 auto; border: 1px solid var(--border); border-bottom: none; }
+.modal-handle { width: 36px; height: 4px; background: var(--bg4); border-radius: 2px; margin: 0 auto 16px; }
+.modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+.form-field { margin-bottom: 12px; }
+.form-label { font-size: 11px; color: var(--text3); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; display: block; }
+.form-input, .form-select { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 13px; font-size: 14px; color: var(--text); outline: none; transition: border-color 0.2s; }
+.form-input:focus, .form-select:focus { border-color: var(--accent); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-btns { display: flex; gap: 8px; margin-top: 16px; }
+.btn-modal-cancel { flex: 1; padding: 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: var(--text2); cursor: pointer; }
+.btn-modal-ok { flex: 2; padding: 12px; background: var(--accent); border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 700; color: #fff; cursor: pointer; }
+
+canvas { display: block; }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div class="setup-screen" id="setup-screen">
+  <div class="setup-logo">💰</div>
+  <div class="setup-title">Семейный трекер</div>
+  <div class="setup-sub">Введите ваш Anthropic API ключ для включения AI-распознавания скриншотов</div>
+  <div class="setup-input-wrap">
+    <input class="setup-input" type="password" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off">
+  </div>
+  <div class="setup-hint">
+    Ключ хранится только на этом устройстве.<br>
+    Получить ключ: <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+  </div>
+  <button class="btn-setup" onclick="saveApiKey()">Войти</button>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="main-app" style="display:none;">
+  <div class="header">
+    <span class="header-title">Семейный трекер</span>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openAddModal(null)" title="Добавить счёт">＋</button>
+      <button class="icon-btn" onclick="showTab('settings')" title="Настройки">⚙</button>
+    </div>
+  </div>
+
+  <div class="month-nav">
+    <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+    <div class="month-display">
+      <div class="month-name" id="month-name">Апрель</div>
+      <div class="month-year" id="month-year">2026</div>
+    </div>
+    <button class="nav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+
+  <div class="content" id="content"><!-- rendered by JS --></div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showTab('report')" id="nav-report">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Отчёт</span>
+    </button>
+    <button class="nav-item" onclick="showTab('input')" id="nav-input">
+      <span class="nav-icon">✏️</span>
+      <span class="nav-label">Ввод</span>
+    </button>
+    <button class="nav-item" onclick="showTab('history')" id="nav-history">
+      <span class="nav-icon">📈</span>
+      <span class="nav-label">История</span>
+    </button>
+    <button class="nav-item" onclick="showTab('settings')" id="nav-settings">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Настройки</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ADD ACCOUNT MODAL -->
+<div class="modal-overlay hidden" id="add-modal" onclick="closeModalIfBg(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Новый счёт</div>
+    <div class="form-field">
+      <label class="form-label">Название</label>
+      <input class="form-input" type="text" id="f-name" placeholder="Тинькофф вклад 14%">
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <label class="form-label">Банк / площадка</label>
+        <input class="form-input" type="text" id="f-bank" placeholder="Тинькофф">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Тип</label>
+        <select class="form-select" id="f-type">
+          <option>Текущий счёт</option><option>Накопительный</option><option>Вклад</option>
+          <option>Брокерский счёт</option><option>ИИС</option><option>Крипто-кошелёк</option>
+          <option>Наличные</option><option>Другое</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <label class="form-label">Владелец</label>
+        <select class="form-select" id="f-owner">
+          <option value="ilia">Илья</option>
+          <option value="lena">Лена</option>
+          <option value="mama">Мама</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Валюта</label>
+        <select class="form-select" id="f-currency">
+          <option>RUB</option><option>USD</option><option>EUR</option>
+          <option>USDT</option><option>BTC</option><option>ETH</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Категория</label>
+      <select class="form-select" id="f-category">
+        <option value="rub">Рубли</option>
+        <option value="fx">Валюта</option>
+        <option value="crypto">Крипто</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeModal()">Отмена</button>
+      <button class="btn-modal-ok" onclick="addAccount()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MONTHS_S  = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+
+const DEFAULT_ACCS = [
+  {id:'xl_sber_mass',name:'Сбер счет (основной)',bank:'Сбербанк',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_sber_gold',name:'Сбер накопит.',bank:'Сбербанк',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_sber_dep',name:'Сбер вклады',bank:'Сбербанк',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_sber_lena_dep',name:'Сбер вклады Лена',bank:'Сбербанк',owner:'lena',category:'rub',currency:'RUB'},
+  {id:'xl_sber_lena_acc',name:'Сбер накопит. Лена',bank:'Сбербанк',owner:'lena',category:'rub',currency:'RUB'},
+  {id:'xl_vtb_acc',name:'ВТБ счет',bank:'ВТБ',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_vtb_dep',name:'ВТБ вклад',bank:'ВТБ',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_vtb_inv',name:'ВТБ инвестиции',bank:'ВТБ',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_vtb_iis',name:'ВТБ ИИС',bank:'ВТБ',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_tk_acc',name:'Тинькофф счет',bank:'Тинькофф',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_tk_save',name:'Тинькофф накопит.',bank:'Тинькофф',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_tk_dep1',name:'Тинькофф вклад 14.2%',bank:'Тинькофф',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_tk_dep2',name:'Тинькофф вклад 13.5%',bank:'Тинькофф',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_tk_inv1',name:'Тинькофф инвест. (обл)',bank:'Тинькофф',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_tk_stocks',name:'Тинькофф акции',bank:'Тинькофф',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_tk_lena_dep',name:'Тинькофф вклад Лена',bank:'Тинькофф',owner:'lena',category:'rub',currency:'RUB'},
+  {id:'xl_tk_lena_inv',name:'Тинькофф инвест. Лена',bank:'Тинькофф',owner:'lena',category:'rub',currency:'RUB'},
+  {id:'xl_tk_lena_acc',name:'Тинькофф счет Лена',bank:'Тинькофф',owner:'lena',category:'rub',currency:'RUB'},
+  {id:'xl_tk_mama_dep',name:'Тинькофф вклад Мама',bank:'Тинькофф',owner:'mama',category:'rub',currency:'RUB'},
+  {id:'xl_tk_mama_inv',name:'Тинькофф инвест. Мама',bank:'Тинькофф',owner:'mama',category:'rub',currency:'RUB'},
+  {id:'xl_ffkz_a',name:'Freedom Finance A',bank:'Freedom Finance',owner:'ilia',category:'fx',currency:'USD'},
+  {id:'xl_ffkz_b',name:'Freedom Finance B',bank:'Freedom Finance',owner:'ilia',category:'fx',currency:'USD'},
+  {id:'xl_ib',name:'Interactive Brokers',bank:'IB',owner:'ilia',category:'fx',currency:'USD'},
+  {id:'xl_etoro',name:'eToro',bank:'eToro',owner:'ilia',category:'fx',currency:'USD'},
+  {id:'xl_rev_pers',name:'Revolut личный',bank:'Revolut',owner:'ilia',category:'fx',currency:'EUR'},
+  {id:'xl_rev_inv',name:'Revolut инвест',bank:'Revolut',owner:'ilia',category:'fx',currency:'EUR'},
+  {id:'xl_rev_lena',name:'Revolut Лена',bank:'Revolut',owner:'lena',category:'fx',currency:'EUR'},
+  {id:'xl_spankki',name:'S-Pankki',bank:'S-Pankki',owner:'ilia',category:'fx',currency:'EUR'},
+  {id:'xl_spankki_lena',name:'S-Pankki Лена',bank:'S-Pankki',owner:'lena',category:'fx',currency:'EUR'},
+  {id:'xl_op',name:'OP Bank',bank:'OP Bank',owner:'ilia',category:'fx',currency:'EUR'},
+  {id:'xl_cash_usd',name:'Кеш USD',bank:'Наличные',owner:'ilia',category:'fx',currency:'USD'},
+  {id:'xl_cash_eur',name:'Кеш EUR',bank:'Наличные',owner:'ilia',category:'fx',currency:'EUR'},
+  {id:'xl_cash_rub',name:'Кеш руб',bank:'Наличные',owner:'ilia',category:'rub',currency:'RUB'},
+  {id:'xl_crypto1',name:'Uniswap LP',bank:'Крипто',owner:'ilia',category:'crypto',currency:'USDT'},
+  {id:'xl_crypto2',name:'AAVE LP',bank:'Крипто',owner:'ilia',category:'crypto',currency:'USDT'},
+  {id:'xl_rev_crypto',name:'Revolut крипто',bank:'Revolut',owner:'ilia',category:'crypto',currency:'EUR'},
+];
+
+const HIST_TOTALS = {"2019-11":7286842,"2019-12":8357612,"2020-01":8301899,"2020-02":8184703,"2020-03":8410318,"2020-04":8542356,"2020-05":8674263,"2020-06":8740360,"2020-07":8847988,"2020-08":9027307,"2020-09":9215347,"2020-11":9305965,"2020-12":9399729,"2021-01":9380655,"2021-02":9480865,"2021-03":10109753,"2021-04":10478340,"2021-05":10521374,"2021-06":10623251,"2021-07":10509976,"2021-09":10572098,"2021-10":10477522,"2021-11":10893298,"2021-12":10954812,"2022-01":11338448,"2022-02":10985810,"2022-08":7030407,"2022-09":7260468,"2022-11":7307778,"2022-12":7475136,"2023-06":6143593};
+
+// ═══════════════════════════════════════════════
+// STATE — loaded from localStorage
+// ═══════════════════════════════════════════════
+let apiKey = '';
+let accounts = [];
+let values = {};   // {accId_YYYY_M: number}
+let rates = {USD: 86.5, EUR: 93.8, BTC: 97420, USDT: 86.5};
+let curY = 2026, curM = 4;
+let curOwner = 'all';
+let openAcc = null;
+let curTab = 'report';
+let dirView = 'banks';
+let charts = {};
+
+function load() {
+  apiKey = localStorage.getItem('ff_apikey') || '';
+  accounts = JSON.parse(localStorage.getItem('ff_accounts') || 'null') || [...DEFAULT_ACCS];
+  values = JSON.parse(localStorage.getItem('ff_values') || '{}');
+  rates = JSON.parse(localStorage.getItem('ff_rates') || JSON.stringify(rates));
+}
+function save() {
+  localStorage.setItem('ff_accounts', JSON.stringify(accounts));
+  localStorage.setItem('ff_values', JSON.stringify(values));
+  localStorage.setItem('ff_rates', JSON.stringify(rates));
+}
+
+// ═══════════════════════════════════════════════
+// SETUP / API KEY
+// ═══════════════════════════════════════════════
+function saveApiKey() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k.startsWith('sk-ant-')) { alert('Введите корректный Anthropic API ключ (начинается с sk-ant-)'); return; }
+  apiKey = k;
+  localStorage.setItem('ff_apikey', k);
+  initApp();
+}
+function initApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'flex';
+  updateMonthLabels();
+  showTab('report');
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function toRub(val, cur) {
+  if (cur === 'USD') return val * rates.USD;
+  if (cur === 'EUR') return val * rates.EUR;
+  if (cur === 'USDT') return val * rates.USDT;
+  if (cur === 'BTC') return val * rates.BTC * rates.USD;
+  return val;
+}
+function mk(y, m) { return y + '-' + String(m).padStart(2, '0'); }
+function prevYM(y, m) { return m === 1 ? [y-1, 12] : [y, m-1]; }
+function getVal(id, y, m) {
+  const k = id+'_'+y+'_'+m;
+  return values[k] != null ? values[k] : null;
+}
+function setVal(id, y, m, v) {
+  values[id+'_'+y+'_'+m] = v;
+  save();
+}
+function fmtShort(v) {
+  const a = Math.abs(v);
+  if (a >= 1000000) return (v/1000000).toFixed(1).replace('.', ',') + ' М';
+  if (a >= 1000) return Math.round(v/1000) + ' К';
+  return Math.round(v) + '';
+}
+function fmtRub(v) { return fmtShort(v) + ' ₽'; }
+function fmtMono(v, cur) {
+  if (cur && cur !== 'RUB') return new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 4}).format(v) + ' ' + cur;
+  return new Intl.NumberFormat('ru-RU').format(Math.round(v)) + ' ₽';
+}
+function deltaClass(d) { return d > 0 ? 'pos' : d < 0 ? 'neg' : 'neu'; }
+function deltaSign(d) { return d > 0 ? '+' : ''; }
+
+function getMonthTotal(y, m) {
+  const key = mk(y, m);
+  if (HIST_TOTALS[key]) return HIST_TOTALS[key];
+  let t = 0;
+  accounts.forEach(a => {
+    const v = getVal(a.id, y, m);
+    if (v != null) t += toRub(v, a.currency);
+  });
+  return t || null;
+}
+function getSegTotals(y, m) {
+  let rub = 0, fx = 0, cr = 0;
+  accounts.forEach(a => {
+    const v = getVal(a.id, y, m);
+    if (v == null) return;
+    const vr = toRub(v, a.currency);
+    if (a.category === 'rub') rub += vr;
+    else if (a.category === 'fx') fx += vr;
+    else cr += vr;
+  });
+  return {rub, fx, cr};
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function showTab(t) {
+  curTab = t;
+  ['report','input','history','settings'].forEach(x => {
+    document.getElementById('nav-'+x)?.classList.toggle('active', x === t);
+  });
+  renderContent();
+}
+function changeMonth(d) {
+  curM += d;
+  if (curM > 12) { curM = 1; curY++; }
+  if (curM < 1) { curM = 12; curY--; }
+  openAcc = null;
+  updateMonthLabels();
+  renderContent();
+}
+function updateMonthLabels() {
+  document.getElementById('month-name').textContent = MONTHS_RU[curM - 1];
+  document.getElementById('month-year').textContent = curY;
+}
+function renderContent() {
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch(e) {} });
+  charts = {};
+  const c = document.getElementById('content');
+  if (curTab === 'report') c.innerHTML = buildReport();
+  else if (curTab === 'input') c.innerHTML = buildInput();
+  else if (curTab === 'history') c.innerHTML = buildHistory();
+  else if (curTab === 'settings') c.innerHTML = buildSettings();
+  afterRender();
+}
+function afterRender() {
+  if (curTab === 'report') renderReportCharts();
+  else if (curTab === 'history') renderHistoryChart();
+}
+
+// ═══════════════════════════════════════════════
+// REPORT TAB
+// ═══════════════════════════════════════════════
+function buildReport() {
+  const [py, pm] = prevYM(curY, curM);
+  const total = getMonthTotal(curY, curM) || 0;
+  const prevTotal = getMonthTotal(py, pm) || 0;
+  const delta = total - prevTotal;
+  const pct = prevTotal > 0 ? delta / prevTotal : 0;
+  const dcls = deltaClass(delta);
+  const dsign = deltaSign(delta);
+  const pctStr = (pct * 100).toFixed(1);
+
+  const seg = getSegTotals(curY, curM);
+  const segP = getSegTotals(py, pm);
+  const segTotal = (seg.rub + seg.fx + seg.cr) || 1;
+
+  function segCard(icon, label, key, color) {
+    const v = seg[key], p = segP[key], d = v - p;
+    const dc = deltaClass(d);
+    const ds = deltaSign(d);
+    return `<div class="seg-card">
+      <div class="seg-icon">${icon}</div>
+      <div class="seg-label">${label}</div>
+      <div class="seg-val">${fmtShort(v)}</div>
+      <div class="seg-delta ${dc}">${d !== 0 ? ds + fmtShort(d) + ' ₽' : '—'}</div>
+    </div>`;
+  }
+
+  const dirs = buildDirRows();
+
+  return `
+  <div class="hero-card">
+    <div class="hero-label">Итого активов</div>
+    <div class="hero-amount">${fmtRub(total)}</div>
+    <span class="hero-delta ${dcls}">${dcls === 'pos' ? '▲' : dcls === 'neg' ? '▼' : '●'} ${dsign}${fmtRub(delta)} (${dsign}${pctStr}%)</span>
+  </div>
+  <div class="seg-row">
+    ${segCard('🏦', 'Рубли', 'rub', '#185FA5')}
+    ${segCard('💱', 'Валюта', 'fx', '#BA7517')}
+    ${segCard('₿', 'Крипто', 'cr', '#993556')}
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Динамика (12 мес)</span>
+      <div class="toggle-group">
+        <button class="toggle-opt ${dirView==='banks'?'active':''}" onclick="setDirView('banks')">Банки</button>
+        <button class="toggle-opt ${dirView==='types'?'active':''}" onclick="setDirView('types')">Типы</button>
+      </div>
+    </div>
+    <canvas id="mainChart" height="180"></canvas>
+  </div>
+  <div class="card-title" style="margin-bottom:8px;padding:0 2px;">Изменения за месяц</div>
+  ${dirs}`;
+}
+
+function buildDirRows() {
+  const [py, pm] = prevYM(curY, curM);
+  const groups = {};
+  accounts.forEach(a => {
+    const v = getVal(a.id, curY, curM);
+    const pv = getVal(a.id, py, pm);
+    if (v == null && pv == null) return;
+    const key = dirView === 'banks' ? a.bank : a.category;
+    if (!groups[key]) groups[key] = {val:0, prev:0};
+    groups[key].val += v != null ? toRub(v, a.currency) : 0;
+    groups[key].prev += pv != null ? toRub(pv, a.currency) : 0;
+  });
+  const COLORS = {
+    'Сбербанк':'#4f9cf9','ВТБ':'#3ecf8e','Тинькофф':'#f0a045','Citi':'#a78bfa',
+    'Revolut':'#818cf8','Freedom Finance':'#34d399','S-Pankki':'#60a5fa',
+    'OP Bank':'#2dd4bf','eToro':'#fb923c','IB':'#4f9cf9','Крипто':'#a78bfa',
+    'Наличные':'#94a3b8','OZON':'#fb923c',
+    'rub':'#4f9cf9','fx':'#f0a045','crypto':'#a78bfa'
+  };
+  const LABELS = {rub:'Рубли', fx:'Валюта', crypto:'Крипто'};
+  return Object.entries(groups)
+    .map(([k, d]) => ({k, ...d, delta: d.val - d.prev}))
+    .filter(r => r.val > 0 || r.delta !== 0)
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+    .map(r => {
+      const dc = deltaClass(r.delta);
+      const ds = deltaSign(r.delta);
+      const pct = r.prev > 0 ? (r.delta / r.prev * 100).toFixed(1) : null;
+      const label = LABELS[r.k] || r.k;
+      const color = COLORS[r.k] || '#666';
+      return `<div class="dir-item">
+        <div class="dir-dot" style="background:${color}"></div>
+        <div class="dir-info">
+          <div class="dir-name">${label}</div>
+          <div class="dir-total">${fmtRub(r.val)}</div>
+        </div>
+        <div class="dir-right">
+          <div class="dir-delta ${dc}">${r.delta !== 0 ? ds + fmtRub(r.delta) : '—'}</div>
+          <div class="dir-pct">${pct != null && r.delta !== 0 ? ds + pct + '%' : ''}</div>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+function setDirView(v) {
+  dirView = v;
+  renderContent();
+}
+
+function renderReportCharts() {
+  const labels = [], rubD = [], fxD = [], crD = [];
+  for (let i = 11; i >= 0; i--) {
+    let m = curM - i, y = curY;
+    while (m < 1) { m += 12; y--; }
+    labels.push(MONTHS_S[m-1]);
+    const s = getSegTotals(y, m);
+    rubD.push(Math.round(s.rub / 1000));
+    fxD.push(Math.round(s.fx / 1000));
+    crD.push(Math.round(s.cr / 1000));
+  }
+  const ctx = document.getElementById('mainChart');
+  if (!ctx) return;
+  charts.main = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [
+      {label:'Рубли', data:rubD, backgroundColor:'#4f9cf9', stack:'s', borderRadius:2},
+      {label:'Валюта', data:fxD, backgroundColor:'#f0a045', stack:'s', borderRadius:2},
+      {label:'Крипто', data:crD, backgroundColor:'#a78bfa', stack:'s', borderRadius:2},
+    ]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw.toLocaleString('ru')+' К ₽'}}},
+      scales:{
+        x:{stacked:true, ticks:{font:{size:10}, color:'#555c66', autoSkip:false, maxRotation:0}, grid:{display:false}, border:{display:false}},
+        y:{stacked:true, ticks:{font:{size:10}, color:'#555c66', callback:v=>v>=1000?Math.round(v/1000)+'М':v+'К'}, grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false}}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// INPUT TAB
+// ═══════════════════════════════════════════════
+function buildInput() {
+  const filtered = curOwner === 'all' ? accounts : accounts.filter(a => a.owner === curOwner);
+  const banks = [...new Set(filtered.map(a => a.bank))];
+  const filled = accounts.filter(a => getVal(a.id, curY, curM) != null).length;
+  const pct = accounts.length ? Math.round(filled / accounts.length * 100) : 0;
+
+  let html = `
+  <div class="owner-pills">
+    ${['all','ilia','lena','mama'].map((o,i) =>
+      `<button class="pill ${curOwner===o?'active':''}" onclick="setOwner('${o}')">${['Все','Илья','Лена','Мама'][i]}</button>`
+    ).join('')}
+  </div>
+  <div class="prog-bar-wrap">
+    <div class="prog-text"><span>${filled} из ${accounts.length} счетов</span><span>${pct}%</span></div>
+    <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+  </div>`;
+
+  banks.forEach(bank => {
+    const accs = filtered.filter(a => a.bank === bank);
+    html += `<div class="bank-group">
+      <div class="bank-label">${bank}
+        <button class="add-to-bank" onclick="openAddModal('${bank}')">+ счёт</button>
+      </div>`;
+    accs.forEach(acc => {
+      const val = getVal(acc.id, curY, curM);
+      const [py, pm] = prevYM(curY, curM);
+      const pval = getVal(acc.id, py, pm);
+      const isOpen = openAcc === acc.id;
+      const cur = acc.currency !== 'RUB' ? ' ' + acc.currency : ' ₽';
+      const filled = val != null;
+      let deltaHtml = '';
+      if (val != null && pval != null) {
+        const d = toRub(val, acc.currency) - toRub(pval, acc.currency);
+        const dc = deltaClass(d);
+        const ds = deltaSign(d);
+        deltaHtml = `<div class="acc-prev-delta ${dc}">${ds}${fmtShort(d)} ₽</div>`;
+      }
+      html += `<div class="acc-item ${filled?'filled':''}" onclick="toggleEntry('${acc.id}')">
+        <div class="acc-left">
+          <div class="acc-name">${acc.name}</div>
+          <div class="acc-meta">${acc.currency} · ${acc.bank}</div>
+        </div>
+        <div class="acc-right">
+          <div class="acc-val ${filled?'':'empty'}">${filled ? fmtShort(val)+cur : '—'}</div>
+          ${deltaHtml}
+        </div>
+      </div>`;
+      if (isOpen) html += buildEntryPanel(acc, val);
+    });
+    html += '</div>';
+  });
+  return html;
+}
+
+function buildEntryPanel(acc, existing) {
+  const cur = acc.currency !== 'RUB' ? acc.currency : '₽';
+  return `<div class="entry-panel" id="panel-${acc.id}">
+    <div class="entry-title">${acc.name}</div>
+    <div class="upload-zone" id="uz-${acc.id}">
+      <input type="file" accept="image/*" onchange="handleImage(event,'${acc.id}')">
+      <div class="upload-zone-icon">📷</div>
+      <div class="upload-zone-text">Загрузить скриншот</div>
+      <div class="upload-zone-hint">AI распознает сумму автоматически</div>
+    </div>
+    <div id="ai-area-${acc.id}"></div>
+    <input class="num-input" type="number" id="inp-${acc.id}" placeholder="Сумма (${cur})" value="${existing ?? ''}">
+    <div class="entry-btns">
+      <button class="btn-cancel" onclick="openAcc=null;renderContent()">Отмена</button>
+      <button class="btn-save" onclick="saveEntry('${acc.id}')">Сохранить</button>
+    </div>
+  </div>`;
+}
+
+function toggleEntry(id) {
+  openAcc = openAcc === id ? null : id;
+  renderContent();
+  if (openAcc) {
+    setTimeout(() => {
+      const el = document.getElementById('panel-' + id);
+      if (el) el.scrollIntoView({behavior:'smooth', block:'nearest'});
+    }, 60);
+  }
+}
+function saveEntry(id) {
+  const v = parseFloat(document.getElementById('inp-'+id)?.value);
+  if (!isNaN(v) && v >= 0) setVal(id, curY, curM, v);
+  openAcc = null;
+  renderContent();
+}
+function setOwner(o) {
+  curOwner = o;
+  openAcc = null;
+  renderContent();
+}
+
+// IMAGE / AI
+function handleImage(ev, id) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const uz = document.getElementById('uz-'+id);
+    const img = document.createElement('img');
+    img.src = e.target.result;
+    img.className = 'img-thumb';
+    uz.parentNode.insertBefore(img, uz);
+    uz.style.display = 'none';
+    const ai = document.getElementById('ai-area-'+id);
+    ai.innerHTML = `<div class="ai-loading"><div class="dots"><span>●</span><span>●</span><span>●</span></div> AI анализирует скриншот...</div>`;
+    callVision(e.target.result, id);
+  };
+  reader.readAsDataURL(file);
+}
+async function callVision(b64, id) {
+  const ai = document.getElementById('ai-area-'+id);
+  const acc = accounts.find(a => a.id === id);
+  if (!acc) return;
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01'},
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 150,
+        messages: [{role:'user', content:[
+          {type:'image', source:{type:'base64', media_type: b64.split(';')[0].split(':')[1], data: b64.split(',')[1]}},
+          {type:'text', text:`Скриншот счёта "${acc.name}" (${acc.currency}). Найди итоговую сумму баланса. Ответь ТОЛЬКО JSON без пояснений: {"amount":12345.67,"currency":"${acc.currency}"} — или {"amount":null} если не нашёл.`}
+        ]}]
+      })
+    });
+    const d = await resp.json();
+    const text = d.content?.find(c => c.type==='text')?.text || '{}';
+    let p;
+    try { p = JSON.parse(text.replace(/```json|```/g,'').trim()); } catch { p = {amount:null}; }
+    if (p.amount != null) {
+      ai.innerHTML = `<div class="ai-box"><div class="ai-box-label">AI распознал</div><div class="ai-box-val">${fmtMono(p.amount, p.currency||acc.currency)}</div></div>`;
+      const inp = document.getElementById('inp-'+id);
+      if (inp) inp.value = p.amount;
+    } else {
+      ai.innerHTML = `<div style="font-size:12px;color:#555c66;padding:4px 0 8px;">Не удалось распознать — введите вручную</div>`;
+    }
+  } catch(err) {
+    ai.innerHTML = `<div style="font-size:12px;color:#f87171;padding:4px 0 8px;">Ошибка — введите вручную</div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// HISTORY TAB
+// ═══════════════════════════════════════════════
+function buildHistory() {
+  return `
+  <select class="hist-filter" id="hist-sel" onchange="afterRender()">
+    <option value="total">Итого (все активы)</option>
+    <option value="rub">Рубли</option>
+    <option value="fx">Валюта</option>
+    <option value="crypto">Крипто</option>
+  </select>
+  <div class="card" style="padding:12px;">
+    <div class="card-title" style="margin-bottom:10px;" id="hchart-title">Общий баланс 2019–2026</div>
+    <canvas id="histChart" height="160"></canvas>
+  </div>
+  <div id="hist-table"></div>`;
+}
+
+function renderHistoryChart() {
+  const sel = document.getElementById('hist-sel');
+  if (!sel) return;
+  const filter = sel.value;
+  const LABELS_MAP = {total:'Общий баланс',rub:'Рубли',fx:'Валюта',crypto:'Крипто'};
+  document.getElementById('hchart-title').textContent = LABELS_MAP[filter] + ' 2019–2026';
+
+  const allDates = new Set(Object.keys(HIST_TOTALS));
+  accounts.forEach(a => {
+    for (const k in values) {
+      const parts = k.split('_');
+      // key format: id_Y_M
+    }
+  });
+  // Build from HIST_TOTALS keys sorted
+  const dates = Object.keys(HIST_TOTALS).sort();
+  const labels = [], vals = [];
+  dates.forEach(d => {
+    const [y, m] = d.split('-').map(Number);
+    if (filter === 'total') {
+      labels.push(MONTHS_S[m-1] + "'" + String(y).slice(2));
+      vals.push(Math.round(HIST_TOTALS[d] / 1000));
+    }
+  });
+  // Also add user-entered data
+  if (filter === 'total') {
+    const userMonths = new Set();
+    for (const k in values) {
+      const parts = k.split('_');
+      const m = parts[parts.length-1];
+      const y = parts[parts.length-2];
+      const mk_ = y+'-'+String(m).padStart(2,'0');
+      if (!HIST_TOTALS[mk_] && !userMonths.has(mk_)) {
+        userMonths.add(mk_);
+        const [yy, mm] = [parseInt(y), parseInt(m)];
+        let t = 0;
+        accounts.forEach(a => {
+          const v = getVal(a.id, yy, mm);
+          if (v != null) t += toRub(v, a.currency);
+        });
+        if (t > 0) {
+          const insertIdx = labels.findIndex(l => {
+            // rough sort
+            return false;
+          });
+          labels.push(MONTHS_S[mm-1]+"'"+String(yy).slice(2));
+          vals.push(Math.round(t/1000));
+        }
+      }
+    }
+  }
+
+  const ctx = document.getElementById('histChart');
+  if (!ctx || !labels.length) return;
+  charts.hist = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{
+      data: vals, borderColor: '#4f9cf9', backgroundColor: 'rgba(79,156,249,0.08)',
+      fill: true, tension: 0.35, pointRadius: 2, borderWidth: 2, pointHoverRadius: 4
+    }]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtShort(c.raw*1000)+' ₽'}}},
+      scales:{
+        x:{ticks:{font:{size:9},color:'#555c66',maxTicksLimit:10,maxRotation:35}, grid:{display:false}, border:{display:false}},
+        y:{ticks:{font:{size:10},color:'#555c66',callback:v=>v>=1000?Math.round(v/1000)+'М':v+'К'}, grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false}}
+      }
+    }
+  });
+
+  // Table
+  const tableRows = dates.slice().reverse();
+  let html = '<div style="overflow-x:auto;"><table class="hist-table"><thead><tr><th>Месяц</th><th class="r">Сумма</th><th class="r">Δ за мес</th></tr></thead><tbody>';
+  let prevY = null, prevV = null;
+  tableRows.forEach(d => {
+    const [y, m] = d.split('-').map(Number);
+    const v = HIST_TOTALS[d];
+    if (y !== prevY) {
+      html += `<tr class="year-row"><td colspan="3">${y}</td></tr>`;
+      prevY = y; prevV = null;
+    }
+    const delta = prevV != null ? v - prevV : null;
+    const dc = delta != null ? deltaClass(delta) : 'neu';
+    const ds = delta != null ? deltaSign(delta) : '';
+    html += `<tr>
+      <td style="font-family:var(--font)">${MONTHS_RU[m-1]}</td>
+      <td class="r">${fmtRub(v)}</td>
+      <td class="${dc}">${delta != null ? ds + fmtRub(delta) : '—'}</td>
+    </tr>`;
+    prevV = v;
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('hist-table').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════
+// SETTINGS TAB
+// ═══════════════════════════════════════════════
+function buildSettings() {
+  const keyDisplay = apiKey ? apiKey.slice(0,12) + '...' : 'не задан';
+  return `
+  <div class="settings-section">
+    <div class="settings-section-title">Курсы валют</div>
+    <div class="settings-item">
+      <div class="settings-item-info"><div class="settings-item-label">USD / RUB</div><div class="settings-item-sub">Доллар США</div></div>
+      <input class="settings-input" type="number" value="${rates.USD}" step="0.01" onchange="rates.USD=+this.value;save()">
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info"><div class="settings-item-label">EUR / RUB</div><div class="settings-item-sub">Евро</div></div>
+      <input class="settings-input" type="number" value="${rates.EUR}" step="0.01" onchange="rates.EUR=+this.value;save()">
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info"><div class="settings-item-label">USDT / RUB</div><div class="settings-item-sub">Tether</div></div>
+      <input class="settings-input" type="number" value="${rates.USDT}" step="0.01" onchange="rates.USDT=+this.value;save()">
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info"><div class="settings-item-label">BTC / USD</div><div class="settings-item-sub">Биткоин</div></div>
+      <input class="settings-input" type="number" value="${rates.BTC}" step="1" onchange="rates.BTC=+this.value;save()">
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-section-title">API ключ</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-label">Anthropic API</div>
+        <div class="key-display">${keyDisplay}</div>
+      </div>
+      <button class="btn-danger" onclick="changeApiKey()">Сменить</button>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-section-title">Данные</div>
+    <div class="export-row" onclick="exportJSON()">
+      <div class="export-icon">💾</div>
+      <div class="export-info">
+        <div class="export-label">Экспорт данных (JSON)</div>
+        <div class="export-sub">Сохранить все введённые данные</div>
+      </div>
+      <span style="color:var(--text3)">›</span>
+    </div>
+    <div class="export-row" onclick="importJSON()">
+      <div class="export-icon">📂</div>
+      <div class="export-info">
+        <div class="export-label">Импорт данных (JSON)</div>
+        <div class="export-sub">Восстановить из файла</div>
+      </div>
+      <span style="color:var(--text3)">›</span>
+    </div>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="doImport(event)">
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-section-title">О приложении</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-label">Семейный финансовый трекер</div>
+        <div class="settings-item-sub">Версия 1.0 · Данные хранятся локально</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function changeApiKey() {
+  const k = prompt('Введите новый Anthropic API ключ:');
+  if (k && k.startsWith('sk-ant-')) {
+    apiKey = k;
+    localStorage.setItem('ff_apikey', k);
+    alert('Ключ обновлён');
+    renderContent();
+  }
+}
+function exportJSON() {
+  const data = { accounts, values, rates, exported: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'finance_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+function importJSON() { document.getElementById('import-file').click(); }
+function doImport(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (d.accounts) accounts = d.accounts;
+      if (d.values) values = d.values;
+      if (d.rates) rates = d.rates;
+      save();
+      alert('Данные импортированы успешно');
+      renderContent();
+    } catch { alert('Ошибка чтения файла'); }
+  };
+  r.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════
+// ADD ACCOUNT MODAL
+// ═══════════════════════════════════════════════
+function openAddModal(bank) {
+  document.getElementById('add-modal').classList.remove('hidden');
+  const fb = document.getElementById('f-bank');
+  if (bank) fb.value = bank;
+}
+function closeModal() { document.getElementById('add-modal').classList.add('hidden'); }
+function closeModalIfBg(e) { if (e.target === document.getElementById('add-modal')) closeModal(); }
+function addAccount() {
+  const name = document.getElementById('f-name').value.trim();
+  const bank = document.getElementById('f-bank').value.trim();
+  const type = document.getElementById('f-type').value;
+  const owner = document.getElementById('f-owner').value;
+  const currency = document.getElementById('f-currency').value;
+  const category = document.getElementById('f-category').value;
+  if (!name || !bank) { alert('Укажите название и банк'); return; }
+  const id = 'usr_' + Date.now();
+  accounts.push({id, name, bank, owner, category, currency, type});
+  save();
+  closeModal();
+  document.getElementById('f-name').value = '';
+  renderContent();
+}
+
+// ═══════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════
+load();
+if (apiKey) {
+  initApp();
+} else {
+  document.getElementById('setup-screen').style.display = 'flex';
+}
+</script>
+</body>
+</html>
